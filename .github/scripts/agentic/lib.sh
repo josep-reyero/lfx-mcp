@@ -88,9 +88,18 @@ ag_fingerprint() {
 # fingerprint and reconcile threads.
 ag_marker() { printf '<!-- agentic:id=%s -->' "$1"; }
 
-# Extract the fingerprint from a comment body, or empty if unmarked.
+# Extract the fingerprint from a comment body, or empty if unmarked. Takes the
+# LAST marker: render_body appends the real marker last, and finding text is
+# stripped of any agentic markers before posting, so a spoofed marker in the
+# model's comment cannot win even if stripping is ever bypassed.
 ag_marker_of() {
-  grep -oE 'agentic:id=[0-9a-f]{16}' | head -1 | cut -d= -f2
+  grep -oE 'agentic:id=[0-9a-f]{16}' | tail -1 | cut -d= -f2
+}
+
+# Remove any agentic markers a model may have embedded in finding text, so it
+# cannot forge the fingerprint or summary marker. Reads stdin, writes stdout.
+ag_strip_markers() {
+  sed -E 's/<!--[[:space:]]*agentic:[^>]*-->//g; s/agentic:(id=[0-9a-f]*|summary)//g'
 }
 
 # Used by post-comments.sh after sourcing this file.
